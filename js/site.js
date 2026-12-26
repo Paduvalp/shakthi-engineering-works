@@ -83,20 +83,28 @@
   /* ---------- Gallery: filters and full-screen view ---------- */
   var grid=$('grid');
   if(grid){
-    var items=[].slice.call(grid.querySelectorAll('button')),box=$('lightbox'),at=0;
-    var shown=function(){return items.filter(function(e){return !e.hidden})};
+    var items=[].slice.call(grid.querySelectorAll('button')),box=$('lightbox'),at=0,kind='all',PAGE=24,limit=PAGE,more=$('more');
+    var shown=function(){return items.filter(function(e){return kind==='all'||e.dataset.kind===kind})};
+    var paint=function(){
+      var l=shown();
+      items.forEach(function(e){e.hidden=true});
+      l.slice(0,limit).forEach(function(e){e.hidden=false});
+      more.hidden=l.length<=limit;
+    };
+    more.addEventListener('click',function(){var first=shown()[limit];limit+=PAGE;paint();if(first)first.focus({preventScroll:true})});
     var view=function(i){
       var l=shown();at=(i+l.length)%l.length;
       var im=l[at].querySelector('img'),t=l[at].querySelector('span').textContent;
       $('big').src=im.dataset.full||im.src;$('big').alt=im.alt;$('lb-title').textContent=t;
-      $('lb-ask').href=wa('Hello Shakthi Engineering Works, I would like something like this from your gallery.\nDesign: '+t+'\nPhoto: '+(im.dataset.full||im.src)+'\nSize: \nMy area: ');
+      $('lb-ask').href=wa('Hello Shakthi Engineering Works, I would like something like this from your gallery.\nDesign: '+t+'\nPhoto: '+$('big').src+'\nSize: \nMy area: ');
     };
     document.querySelectorAll('.filters button').forEach(function(b){b.addEventListener('click',function(){
       document.querySelectorAll('.filters button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});
-      items.forEach(function(e){e.hidden=b.dataset.show!=='all'&&e.dataset.kind!==b.dataset.show});
+      kind=b.dataset.show;limit=PAGE;paint();
       grid.classList.toggle('few',b.dataset.show!=='all');
     })});
     items.forEach(function(e){e.addEventListener('click',function(){view(shown().indexOf(e));box.showModal()})});
+    paint();
     $('lb-prev').addEventListener('click',function(){view(at-1)});
     $('lb-next').addEventListener('click',function(){view(at+1)});
     $('lb-close').addEventListener('click',function(){box.close()});
